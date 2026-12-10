@@ -158,5 +158,7 @@ const zc="piecework-pay-v1";function ni(e=an()){return{version:1,periodStart:Tc(
 })();
 </script>
 
+<div id="vc" style="text-align:center;font:12px system-ui,-apple-system,sans-serif;color:#9ca3af;padding:8px 0 110px">Visits: …</div>
+<script>(function(){var k="janfeb",u="https://abacus.jasoncameron.dev/",s=null,el=document.getElementById("vc");try{s=sessionStorage.getItem("vc_"+k)}catch(e){}fetch(u+(s?"get":"hit")+"/janf64-calc/"+k).then(function(r){return r.json()}).then(function(d){try{sessionStorage.setItem("vc_"+k,"1")}catch(e){}if(d&&d.value!=null){el.textContent="Visits: "+d.value}else{el.textContent=""}}).catch(function(){el.textContent=""})})();</script>
 </body>
 </html>
