@@ -72,13 +72,31 @@ for(const d of pp(t)){const x=e&&e[d];if(!(x&&Cc(x)))continue;const c=El(x),dc=k
 for(const b of c.brackets){km+=b.km;const g=br.get(b.id)||{id:b.id,label:b.label,rateText:b.rateText,km:0,pay:0};g.km+=b.km;g.pay+=b.pay;br.set(b.id,g)}
 for(const q of c.products){metres+=q.metres;const g=pr.get(q.rateText)||{rateText:q.rateText,metres:0,pay:0};g.metres+=q.metres;g.pay+=q.pay;pr.set(q.rateText,g)}}
 return{rows,totalCents,km,kmPay,min,actPay,pumpPay,metres,ot,brackets:Qe.map(b=>br.get(b.id)).filter(Boolean),pumping:[...pr.values()]}}
-function csvText(r){return"date,total\n"+r.map(x=>x.date+","+(x.cents/100).toFixed(2)).join("\n")}
+const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function csvQ(v){v=String(v);return/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function csvMoney(x){return(kc(x)/100).toFixed(2)}
+function csvText(a,t){const L=[],row=(...c)=>L.push(c.map(csvQ).join(","));
+row("Janfeb daily totals");row("Pay period",t,"to",Pc(t,13));row("Days worked",a.rows.length);L.push("");
+row("Date","Day of week","Kilometres","Activity minutes","Activity $","Pumping $","Km $","Day total $");
+for(const x of a.rows){const c=x.calc,[y,m,d]=x.date.split("-").map(Number);row(x.date,DOW[new Date(y,m-1,d).getDay()],ei(c.brackets.reduce((h,b)=>h+b.km,0)),c.activityMinutes,csvMoney(c.activityPay),csvMoney(c.pumpingPay),csvMoney(c.kmPay),(x.cents/100).toFixed(2))}
+L.push("");row("Period total","Amount $");
+row("Driver KM");if(a.brackets.length===0)row("No kilometres yet.");else for(const b of a.brackets)row(ei(b.km)+" km @ $"+b.rateText,csvMoney(b.pay));row("Total "+ei(a.km)+" km",csvMoney(a.kmPay));
+row("Activity Minutes");row(a.min+" min ("+(a.min/60).toFixed(2)+" h) \u00d7 $"+Sc+(a.ot?" + overtime":""),csvMoney(a.actPay));
+row("Pumping Rate");if(a.pumping.length===0)row("No pumping yet.");else for(const g of a.pumping)row(g.rateText==="0"?ei(g.metres)+" m, product not chosen":ei(g.metres)+" m @ $"+g.rateText,csvMoney(g.pay));row("Total "+ei(a.metres)+" m",csvMoney(a.pumpPay));
+row("Grand total",(a.totalCents/100).toFixed(2));
+row("Shift premium, cell and cost-of-living allowances, and retro pay are not included.");
+return L.join("\r\n")}
+let __dtCsv=null,__dtTime=null;
+function dtStamp(c){if(c!==__dtCsv){__dtCsv=c;__dtTime=new Date()}return __dtTime.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}
 function copyText(t){const fb=()=>new Promise((res,rej)=>{try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");document.body.removeChild(a);ok?res():rej(new Error("copy"))}catch(x){rej(x)}});if(navigator.clipboard&&navigator.clipboard.writeText){try{return navigator.clipboard.writeText(t).catch(fb)}catch(x){return fb()}}return fb()}
 const H=(t,r,...k)=>p.jsxs(t,{...r,children:k});
 function vp({days:e,periodStart:t,onOpen:r,onDelete:dl}){
-const[l,i]=ee.useState(""),[dc,sdc]=ee.useState(""),[ms,sms]=ee.useState(""),[tx,stx]=ee.useState(!1),o=mp(e,t),a=periodAgg(e,t),csv=csvText(a.rows);
+const[l,i]=ee.useState(""),[dc,sdc]=ee.useState(""),[ms,sms]=ee.useState(""),[tx,stx]=ee.useState(!1),o=mp(e,t),a=periodAgg(e,t),csv=csvText(a,t),stamp=dtStamp(csv);
 function doCopy(){copyText(csv).then(()=>{sms("Copied "+a.rows.length+(a.rows.length===1?" day":" days"));stx(!1)},()=>{sms("Could not copy here. Select the text below.");stx(!0)})}
-function doDl(){try{const b=new Blob([csv+"\n"],{type:"text/csv"}),u=URL.createObjectURL(b),x=document.createElement("a");x.href=u;x.download="pay-period-"+t+".csv";document.body.appendChild(x);x.click();document.body.removeChild(x);setTimeout(()=>URL.revokeObjectURL(u),3000);sms("CSV downloaded")}catch(_){sms("Download not available here. Select the text below.");stx(!0)}}
+function dlBlob(nm,tx){const b=new Blob(["\uFEFF"+tx+"\r\n"],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),x=document.createElement("a");x.href=u;x.download=nm;document.body.appendChild(x);x.click();document.body.removeChild(x);setTimeout(()=>URL.revokeObjectURL(u),3000)}
+async function doDl(){const nm="Janfeb_DailyTotals_"+t+".csv";try{let f=null;try{f=new File(["\uFEFF"+csv+"\r\n"],nm,{type:"text/csv"})}catch(_){}
+if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm});sms("Daily totals shared");stx(!1);return}catch(e){if(e&&e.name==="AbortError")return}}
+dlBlob(nm,csv);sms("Daily totals saved as "+nm);stx(!1)}catch(_){sms("Download not available here. Select the text below.");stx(!0)}}
 const line=(k,lab,amt)=>H("li",{key:k,className:"flex items-baseline justify-between gap-3"},p.jsx("span",{children:lab}),p.jsx("span",{className:"tabular-nums",children:Ye(amt)}));
 const sub=(lab,amt)=>H("p",{className:"mt-1 flex items-baseline justify-between gap-3 font-semibold"},p.jsx("span",{children:lab}),p.jsx("span",{className:"tabular-nums",children:Ye(amt)}));
 return H("div",{className:"space-y-3"},
@@ -98,9 +116,10 @@ p.jsx("button",{type:"button",className:"btn flex-1 border border-ember text-emb
 p.jsx("button",{type:"button",className:"btn-ghost flex-1",onClick:()=>sdc(""),children:"Keep"}))))}),
 H("div",{className:"grid grid-cols-2 gap-2 pt-1"},
 p.jsx("button",{type:"button",className:"btn-primary","data-testid":"copy-list",onClick:doCopy,children:"Copy list"}),
-p.jsx("button",{type:"button",className:"btn-ghost","data-testid":"download-csv",onClick:doDl,children:"Download CSV"})),
+p.jsx("button",{type:"button",className:"btn-ghost","data-testid":"download-csv",onClick:doDl,children:"Save Daily Totals"})),
+p.jsx("p",{className:"text-mute text-sm","data-testid":"daily-updated",children:"Daily totals updated "+stamp}),
 ms&&p.jsx("p",{className:"text-mute","data-testid":"export-msg",children:ms}),
-tx&&p.jsx("textarea",{className:"field",readOnly:!0,rows:Math.min(14,a.rows.length+2),value:csv,"aria-label":"Daily totals as CSV","data-testid":"csv-text",onFocus:ev=>ev.target.select()})),
+tx&&p.jsx("textarea",{className:"field",readOnly:!0,rows:Math.min(20,csv.split("\n").length),value:csv,"aria-label":"Daily totals as CSV","data-testid":"csv-text",onFocus:ev=>ev.target.select()})),
 H("section",{className:"card space-y-3","data-testid":"period-totals"},
 p.jsx("h2",{className:"text-xl font-semibold",children:"Period total"}),
 p.jsx("p",{className:"text-mute",children:"Laid out like the payslip lines."}),
