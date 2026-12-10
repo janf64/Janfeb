@@ -84,7 +84,7 @@ const sub=(lab,amt)=>H("p",{className:"mt-1 flex items-baseline justify-between 
 return H("div",{className:"space-y-3"},
 H("section",{className:"card space-y-2"},
 p.jsx("p",{className:"text-2xl font-semibold","data-testid":"period-label",children:"Pay period: "+periodLabel(t)}),
-p.jsx("p",{className:"text-mute",children:"Set by the Work date on the Day tab. Periods start on a Sunday and run 14 days."}),
+p.jsx("p",{className:"text-mute",children:"Set by the start work date. Periods start on a Sunday and run 14 days."}),
 p.jsxs("p",{className:"text-lg font-semibold","data-testid":"period-count",children:[o.enteredCount," of 10 working days"]})),
 H("section",{className:"card space-y-2","data-testid":"daily-totals"},
 p.jsx("h2",{className:"text-xl font-semibold",children:"Daily totals"}),
