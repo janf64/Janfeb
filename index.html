@@ -69,90 +69,38 @@ Error generating stack: `+i.message+`
 <noscript><p style="color:#fff;padding:16px">This viewer blocks JavaScript. Open the file in Chrome or Safari.</p></noscript>
 <script id="kb-fix-script">
 (function(){
-  var vv=window.visualViewport||null;
-  var root=document.documentElement;
-  var MARGIN=8, KB_THRESHOLD=120;
-  // "Full height" baseline per orientation. Android Chrome shrinks innerHeight when the keyboard
-  // opens; iOS keeps it and shrinks visualViewport.height. Real orientation changes are tracked via
-  // screen.orientation so the baseline resets then (screen.* sizes are unreliable for this).
-  var base={};
-  var timers=[], raf=0;
-  function orientKey(){try{var o=screen.orientation&&screen.orientation.type;if(o)return o.split('-')[0];}catch(e){}return 'portrait';}
+  /* v2: centre the focused field ONCE per focus (no scroll/resize re-centring loop). */
+  var vv=window.visualViewport||null, root=document.documentElement, base=0, t1=0, t2=0;
   function isField(el){
-    if(!el||el.nodeType!==1)return false;
-    var t=el.tagName;
-    if(t==='TEXTAREA'||t==='SELECT')return !el.disabled;
-    if(t==='INPUT'){
-      var ty=(el.getAttribute('type')||'text').toLowerCase();
-      return ['button','submit','reset','checkbox','radio','range','file','hidden','image','color'].indexOf(ty)<0&&!el.disabled;
-    }
-    return !!el.isContentEditable;
+    if(!el||el.nodeType!==1||el.disabled)return false;
+    var t=el.tagName; if(t==='TEXTAREA'||t==='SELECT')return true;
+    if(t!=='INPUT')return false;
+    var ty=(el.getAttribute('type')||'text').toLowerCase();
+    return ['button','submit','reset','checkbox','radio','range','file','hidden','image','color'].indexOf(ty)<0;
   }
-  function focused(){var a=document.activeElement;return isField(a)?a:null;}
-  function headerEl(){return document.querySelector('#root header');}
-  function barEl(){return document.querySelector('#root div.fixed.bottom-0');}
-  function keyboardOpen(){
-    var k=orientKey();
-    var b=base[k]||(base[k]={vv:0,inner:0});
-    if(vv&&vv.height>b.vv)b.vv=vv.height;
-    if(window.innerHeight>b.inner)b.inner=window.innerHeight;
-    var shrinkVV=vv?b.vv-vv.height:0;
-    var shrinkInner=b.inner-window.innerHeight;
-    return Math.max(shrinkVV,shrinkInner)>KB_THRESHOLD;
+  function vh(){return vv?vv.height:window.innerHeight;}
+  function kbCheck(){
+    var h=vh(); if(h>base)base=h;
+    root.classList.toggle('kb-open', isField(document.activeElement) && (base-h)>120);
   }
-  function setKbClass(on){root.classList.toggle('kb-open',!!on);}
-  function safeBand(){
-    // visible slice of the layout viewport, in layout-viewport px
-    var vTop=vv?vv.offsetTop:0, vH=vv?vv.height:window.innerHeight;
-    var top=vTop, bottom=vTop+vH;
-    var h=headerEl();
-    if(h){var hr=h.getBoundingClientRect();if(hr.bottom>top&&hr.top<bottom)top=hr.bottom;}
-    var b=barEl();
-    if(b&&getComputedStyle(b).display!=='none'){var br=b.getBoundingClientRect();if(br.top<bottom&&br.bottom>top)bottom=br.top;}
-    return {top:top+MARGIN,bottom:bottom-MARGIN};
-  }
-  function adjust(){
-    raf=0;
-    var el=focused();
-    if(!el){setKbClass(false);return;}
-    setKbClass(keyboardOpen());
-    var band=safeBand();
-    if(band.bottom-band.top<40)return; // nothing sensible visible
-    var r=el.getBoundingClientRect();
-    var delta=0;
-    if(r.height<=band.bottom-band.top){
-      if(r.top<band.top||r.bottom>band.bottom){
-        delta=((r.top+r.bottom)/2)-((band.top+band.bottom)/2); // centre in visible band
-      }
-    }else{
-      if(r.top!==band.top)delta=r.top-band.top;
-    }
-    if(Math.abs(delta)>=1){
-      window.scrollBy(0,delta);
-    }
-  }
-  function schedule(){
-    if(raf)cancelAnimationFrame(raf);
-    raf=requestAnimationFrame(adjust);
-  }
-  function scheduleSeries(){
-    timers.forEach(clearTimeout);timers=[];
-    schedule();
-    [120,300,600].forEach(function(ms){timers.push(setTimeout(schedule,ms));});
+  function centreOnce(el){
+    if(document.activeElement!==el)return;
+    kbCheck();
+    var r=el.getBoundingClientRect(), top=vv?vv.offsetTop:0, bottom=top+vh();
+    var hd=document.querySelector('#root header'); if(hd){var hb=hd.getBoundingClientRect().bottom; if(hb>top)top=hb;}
+    if(r.top<top+8||r.bottom>bottom-8){ el.scrollIntoView({block:'center',inline:'nearest'}); }
   }
   document.addEventListener('focusin',function(e){
-    if(isField(e.target))scheduleSeries();
-    else setKbClass(false);
+    var el=e.target; clearTimeout(t1); clearTimeout(t2);
+    if(!isField(el)){root.classList.remove('kb-open');return;}
+    t1=setTimeout(function(){centreOnce(el);},350);
+    t2=setTimeout(function(){centreOnce(el);},700);
   },true);
   document.addEventListener('focusout',function(){
-    setTimeout(function(){if(!focused()){timers.forEach(clearTimeout);timers=[];setKbClass(false);}},80);
+    setTimeout(function(){if(!isField(document.activeElement))root.classList.remove('kb-open');},80);
   },true);
-  if(vv){
-    vv.addEventListener('resize',scheduleSeries);
-    vv.addEventListener('scroll',schedule);
-  }
-  window.addEventListener('resize',scheduleSeries);
-  window.addEventListener('orientationchange',function(){setTimeout(scheduleSeries,300);});
+  if(vv)vv.addEventListener('resize',kbCheck); else window.addEventListener('resize',kbCheck);
+  window.addEventListener('orientationchange',function(){base=0;setTimeout(kbCheck,300);});
 })();
 </script>
 
