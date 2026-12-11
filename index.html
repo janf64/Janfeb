@@ -88,7 +88,6 @@ row("Driver KM");if(a.brackets.length===0)row("No kilometres yet.");else for(con
 row("Activity Minutes");row(a.min+" min ("+(a.min/60).toFixed(2)+" h) \u00d7 $"+Sc+(a.ot?" + overtime":""),csvMoney(a.actPay));
 row("Pumping Rate");if(a.pumping.length===0)row("No pumping yet.");else for(const g of a.pumping)row(g.rateText==="0"?ei(g.metres)+" m, product not chosen":ei(g.metres)+" m @ $"+g.rateText,csvMoney(g.pay));row("Total "+ei(a.metres)+" m",csvMoney(a.pumpPay));
 row("Grand total",(a.totalCents/100).toFixed(2));
-row("Shift premium, cell and cost-of-living allowances, and retro pay are not included.");
 return L.join("\r\n")}
 let __dtCsv=null,__dtTime=null;
 function dtStamp(c){if(c!==__dtCsv){__dtCsv=c;__dtTime=new Date()}return __dtTime.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}
@@ -96,7 +95,7 @@ function copyText(t){const fb=()=>new Promise((res,rej)=>{try{const a=document.c
 const H=(t,r,...k)=>p.jsxs(t,{...r,children:k});
 function vp({days:e,periodStart:t,onOpen:r,onDelete:dl}){
 const[l,i]=ee.useState(""),[dc,sdc]=ee.useState(""),[ms,sms]=ee.useState(""),[tx,stx]=ee.useState(!1),o=mp(e,t),a=periodAgg(e,t),csv=csvText(a,t),stamp=dtStamp(csv);
-function doCopy(){copyText(csv.split("\r\n").filter(s=>s.indexOf("retro pay are not included")<0).join("\r\n")).then(()=>{sms("Copied "+a.rows.length+(a.rows.length===1?" day":" days"));stx(!1)},()=>{sms("Could not copy here. Select the text below.");stx(!0)})}
+function doCopy(){copyText(csv).then(()=>{sms("Copied "+a.rows.length+(a.rows.length===1?" day":" days"));stx(!1)},()=>{sms("Could not copy here. Select the text below.");stx(!0)})}
 function dlBlob(nm,tx){const b=new Blob(["\uFEFF"+tx+"\r\n"],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),x=document.createElement("a");x.href=u;x.download=nm;document.body.appendChild(x);x.click();document.body.removeChild(x);setTimeout(()=>URL.revokeObjectURL(u),3000)}
 async function doDl(){const nm="Janfeb_DailyTotals_"+t+".csv";try{let f=null;try{f=new File(["\uFEFF"+csv+"\r\n"],nm,{type:"text/csv"})}catch(_){}
 if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm});sms("Daily totals shared");stx(!1);return}catch(e){if(e&&e.name==="AbortError")return}}
@@ -137,7 +136,7 @@ a.pumping.length===0?p.jsx("p",{className:"text-mute",children:"No pumping yet."
 sub("Total "+ei(a.metres)+" m",a.pumpPay)),
 H("div",{className:"border-t border-line pt-3"},p.jsx("p",{className:"text-mute",children:"Grand total"}),
 p.jsx("p",{className:"text-4xl font-semibold tabular-nums text-money","data-testid":"period-total",children:$r(o.totalCents)})),
-p.jsx("p",{className:"text-mute text-sm",children:"Shift premium, cell and cost-of-living allowances, and retro pay are not included."})),
+),
 H("details",{},p.jsx("summary",{className:"flex min-h-12 items-center font-semibold",children:"Day-by-day detail"}),
 H("div",{className:"mt-2 space-y-3"},o.rows.map(u=>{const s=l===u.date;return p.jsxs("section",{className:"card space-y-2","data-testid":`period-day-${u.date}`,children:[p.jsxs("div",{className:"flex items-start justify-between gap-3",children:[p.jsxs("div",{children:[p.jsxs("p",{className:"text-lg font-semibold",children:[u.weekday?`Day ${u.slot}`:"Weekend"," · ",ul(u.date)]}),u.entered?p.jsxs("p",{className:"text-mute","data-testid":`running-${u.date}`,children:["Running ",$r(u.runningCents)]}):p.jsx("p",{className:"text-mute",children:"Not entered"})]}),u.entered?p.jsx("p",{className:"text-xl font-semibold tabular-nums",children:$r(u.dayCents)}):p.jsx("button",{type:"button",className:"btn-primary shrink-0","data-testid":`add-${u.date}`,onClick:()=>r(u.date),children:"Add"})]}),u.entered&&u.calc&&p.jsxs(p.Fragment,{children:[p.jsxs("p",{className:"text-mute",children:["Km ",Ye(u.calc.kmPay)," · Pumping ",Ye(u.calc.pumpingPay)," · Activities"," ",Ye(u.calc.activityPay)]}),p.jsxs("div",{className:"flex gap-2",children:[p.jsx("button",{type:"button",className:"btn-ghost flex-1",onClick:()=>r(u.date),children:"Edit"}),p.jsx("button",{type:"button",className:"btn-ghost flex-1","data-testid":`expand-${u.date}`,"aria-expanded":s,onClick:()=>i(s?"":u.date),children:s?"Hide detail":"Detail"})]}),s&&p.jsx("div",{className:"border-t border-line pt-3",children:p.jsx(wc,{calc:u.calc})})]})]},u.date)})))
 )}
